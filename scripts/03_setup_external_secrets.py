@@ -2,12 +2,12 @@ import subprocess
 import tempfile
 
 
-def run(cmd: list[str], capture: bool = False) -> str:
+def run(cmd, capture=False):
     res = subprocess.run(cmd, check=True, text=True, capture_output=capture)
     return res.stdout.strip() if capture else ""
 
 
-def main() -> None:
+def main():
     region = input("AWS region [ap-southeast-2]: ").strip() or "ap-southeast-2"
     default_role = run(
         [
@@ -19,7 +19,6 @@ def main() -> None:
     )
     eso_role_arn = input(f"ESO IAM role ARN [{default_role}]: ").strip() or default_role
 
-    run(["kubectl", "create", "namespace", "dev", "--dry-run=client", "-o", "yaml"])
     ns_yaml = run(["kubectl", "create", "namespace", "dev", "--dry-run=client", "-o", "yaml"], capture=True)
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=True) as tmp:
         tmp.write(ns_yaml)

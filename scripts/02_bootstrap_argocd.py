@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 
 
-def main() -> None:
+def main():
     env = input("Target environment [dev]: ").strip() or "dev"
     repo_url = input("GitOps repo URL (e.g. https://github.com/Likhitha312/gitops.git): ").strip()
     username = input("GitHub username: ").strip()

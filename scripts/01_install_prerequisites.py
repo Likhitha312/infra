@@ -2,12 +2,12 @@ import base64
 import subprocess
 
 
-def run(cmd: list[str], capture: bool = False) -> str:
+def run(cmd, capture=False):
     res = subprocess.run(cmd, check=True, text=True, capture_output=capture)
     return res.stdout.strip() if capture else ""
 
 
-def main() -> None:
+def main():
     cluster_name = input("EKS cluster name [pharma-dev-cluster]: ").strip() or "pharma-dev-cluster"
     region = input("AWS region [ap-southeast-2]: ").strip() or "ap-southeast-2"
 
@@ -50,7 +50,7 @@ def main() -> None:
         "--set", f"vpcId={vpc_id}",
         "--set", "serviceAccount.create=true",
         "--set", "serviceAccount.name=aws-load-balancer-controller",
-        "--set", f"serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn={alb_role_arn}",
+        "--set", f"serviceAccount.annotations.eks\.amazonaws\.com/role-arn={alb_role_arn}",
         "--wait", "--timeout", "5m",
     ])
 
@@ -79,7 +79,6 @@ def main() -> None:
         capture=True,
     )
     password = base64.b64decode(pw_b64).decode() if pw_b64 else "<unavailable>"
-
     print("\nArgoCD admin username: admin")
     print(f"ArgoCD initial admin password: {password}\n")
 
