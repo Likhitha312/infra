@@ -1,60 +1,18 @@
-import getpass
-import subprocess
-import tempfile
+import getpass, subprocess, tempfile
 
+def apply_yaml(text):
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=True) as f:
+        f.write(text); f.flush()
+        subprocess.run(["kubectl","apply","-f",f.name], check=True)
 
 def main():
-    env = input("Target environment [dev]: ").strip() or "dev"
-    repo_url = input("GitOps repo URL (e.g. https://github.com/Likhitha312/gitops.git): ").strip()
-    username = input("GitHub username: ").strip()
-    pat = getpass.getpass("GitHub PAT token (hidden): ").strip()
-
-    secret_manifest = f"""apiVersion: v1
-kind: Secret
-metadata:
-  name: zen-gitops-repo
-  namespace: argocd
-  labels:
-    argocd.argoproj.io/secret-type: repository
-stringData:
-  type: git
-  url: {repo_url}
-  username: {username}
-  password: {pat}
-"""
-
-    project_manifest = f"""apiVersion: argoproj.io/v1alpha1
-kind: AppProject
-metadata:
-  name: pharma
-  namespace: argocd
-spec:
-  description: Pharma microservices project ({env})
-  sourceRepos:
-    - "{repo_url}"
-  destinations:
-    - server: https://kubernetes.default.svc
-      namespace: dev
-    - server: https://kubernetes.default.svc
-      namespace: qa
-    - server: https://kubernetes.default.svc
-      namespace: prod
-  clusterResourceWhitelist:
-    - group: "*"
-      kind: "*"
-  namespaceResourceWhitelist:
-    - group: "*"
-      kind: "*"
-"""
-
-    for manifest in (secret_manifest, project_manifest):
-        with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=True) as tmp:
-            tmp.write(manifest)
-            tmp.flush()
-            subprocess.run(["kubectl", "apply", "-f", tmp.name], check=True)
-
-    print("ArgoCD repository secret and pharma AppProject applied.")
-
+    env = input("Env [dev]: ").strip() or "dev"
+    url = input("GitOps repo URL: ").strip()
+    user = input("GitHub username: ").strip()
+    pat = getpass.getpass("GitHub PAT: ").strip()
+    apply_yaml(f"apiVersion: v1\nkind: Secret\nmetadata:\n  name: zen-gitops-repo\n  namespace: argocd\n  labels:\n    argocd.argoproj.io/secret-type: repository\nstringData:\n  type: git\n  url: {url}\n  username: {user}\n  password: {pat}\n")
+    apply_yaml(f"apiVersion: argoproj.io/v1alpha1\nkind: AppProject\nmetadata:\n  name: pharma\n  namespace: argocd\nspec:\n  description: Pharma ({env})\n  sourceRepos:\n    - \"{url}\"\n  destinations:\n    - server: https://kubernetes.default.svc\n      namespace: dev\n    - server: https://kubernetes.default.svc\n      namespace: qa\n    - server: https://kubernetes.default.svc\n      namespace: prod\n  clusterResourceWhitelist:\n    - group: \"*\"\n      kind: \"*\"\n  namespaceResourceWhitelist:\n    - group: \"*\"\n      kind: \"*\"\n")
+    print("Applied ArgoCD repo secret and pharma AppProject.")
 
 if __name__ == "__main__":
     main()
